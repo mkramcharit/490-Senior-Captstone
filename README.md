@@ -6,7 +6,7 @@ Click on a featured destination or upload an image to begin exploring! You can s
 
 **CSC 490 Senior Capstone  -  University of North Carolina at Greensboro**
 
-[Watch or download the demo](assets/demo/TrekMark-Demo.mp4) · [Frontend](frontend/) · [Backend](backend/) · [Database resources](database/)
+[Watch the demo on YouTube](https://youtu.be/l1TIv66tn7g) · [Watch or download the demo](assets/demo/TrekMark-Demo.mp4) · [Frontend](frontend/) · [Backend](backend/) · [Database resources](database/)
 
 ## Contents
 
@@ -237,7 +237,7 @@ In addition to the above endpoints, interactive API documentation for the curren
 | Member | Primary project area |
 | --- | --- |
 | Michael Ramcharitar | Building and integrating the React interface |
-| Michael Chapman | Using machine learning to recognize landmarks using embeddings and FAISS |
+| Michael Chapman | Sole contributor to the code in `ml_model/`, including landmark recognition, FAISS indexing, calibration, and ML tests. |
 | Brycen Parsons | Utilizing external resources to create backend APIs and caching |
 | Chris Hochrein | Creating images, location information, and database content |
 
