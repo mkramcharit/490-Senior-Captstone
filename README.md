@@ -237,7 +237,7 @@ In addition to the above endpoints, interactive API documentation for the curren
 | Member | Primary project area |
 | --- | --- |
 | Michael Ramcharitar | Building and integrating the React interface |
-| Michael Chapman | Sole contributor to the code in `ml_model/`, including landmark recognition, FAISS indexing, calibration, and ML tests. |
+| Michael Chapman | Sole contributor to the original ML implementation in `ml_model/` and `scripts/`, including landmark recognition, FAISS indexing, calibration, evaluation tools, and ML tests. |
 | Brycen Parsons | Utilizing external resources to create backend APIs and caching |
 | Chris Hochrein | Creating images, location information, and database content |
 
