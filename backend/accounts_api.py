@@ -1,26 +1,22 @@
 # PERSISTENT ACCOUNTS, SAVED TRIPS, AND IMAGE STORAGE
-# Support for persistent user accounts, private saved trips, and image storage.
-# 
+# Provides persistent user accounts, saved trips, and image storage.
 # This module will only create Trekmark-owned tables in the current database upon first
 # use.
-# The default image storage is Neon binary. To use a private S3-compatible image storage,
-# set IMAGE_STORAGE=s3 and S3_BUCKET, S3_ENDPOINT_URL (optional if using AWS),
-# AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and AWS_DEFAULT_REGION.
-# All image URLs will route to the backend and the keys for the private S3 bucket will be
-# hidden.
+# Default image storage is Neon binary. For private S3-compatible image storage, set
+# IMAGE_STORAGE=s3 along with S3_BUCKET, S3_ENDPOINT_URL (optional for AWS), AWS_ACCESS_KEY_ID,
+# AWS_SECRET_ACCESS_KEY, and AWS_DEFAULT_REGION.
+# Private S3 image keys will be hidden and all image URLs will be routed to the backend.
 
 
 # IMPORTS
-# Support for password verification and session tokens via hashing, HMAC and secrets.
-# Use UUIDs to identify records and time records for date of creation, expiry, and rate-
-# limiting.
-# Support for thread safe initialization and attempt tracking using threading and
-# OrderedDict.
-# Use FastAPI to provide routing, dependencies, responses, and requests.
-# Use Pydantic to validate request content.
-# Use SQLAlchemy to create and query tables.
-# Use Pillow to decode, validate, rotate, resize, and convert images uploaded to the
-# service.
+# Provides session tokens and password verification using secrets, HMAC, and hashing.
+# Utilizes UUIDs to identify data and timestamps to identify creation date, expiry, and
+# rate-limiting.
+# Uses threading and OrderedDict to provide thread safe initialization and attempt tracking.
+# Uses FastAPI to provide requests, responses, routing, and dependencies.
+# Uses Pydantic to validate requests.
+# Uses SQLAlchemy to query and create tables.
+# Uses Pillow to convert, resize, rotate, and validate images uploaded to the service.
 import hashlib
 
 import hmac
@@ -64,19 +60,19 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 
 # ROUTER AND TABLE METADATA
-# This module is registered as a collection of endpoints in the main FastAPI application
-# via APIRouter.
-# There are four Trekmark-owned tables as defined by a MetaData object.
-# Creation of these tables will not recreate existing training or landmark tables.
+# This module will be registered as a collection of endpoints in the main FastAPI
+# application using APIRouter.
+# There are four Trekmark-owned tables defined within a MetaData object.
+# These will be created, but will not re-create training or landmark tables.
 router = APIRouter()
 
 metadata = MetaData()
 
 # USER TABLE
-# Create a record with user id (UUID), email, display_name, password hash, and
+# Create a record using a UUID user id, email, display_name, password hash, and
 # creation_date.
-# Passwords are hashed with a random salt using password hash rather than storing
-# passwords in plain text.
+# Use password hash to hash the password with a random salt rather than saving the
+# password as plain text.
 users = Table('trekmark_users', metadata,
 
     Column('id', String(36), primary_key=True), Column('email', String(254), nullable=False, unique=True),
@@ -86,11 +82,11 @@ users = Table('trekmark_users', metadata,
     Column('created_at', Float, nullable=False))
 
 # SESSION TABLE
-# Create a record with user_id, token hash, and expiry.
-# Set the foreign key on user to cascade deletion.
-# Index user_id and expiry.
-# Token is not stored in the database, but the token hash is. The token is sent to the
-# browser.
+# Create a record using token hash, expiry, and user_id.
+# Set a foreign key linking to the user to cascade on deletion.
+# Index on expiry and user_id.
+# The token is not stored in the table but the hash of the token is. The token will be
+# sent to the browser.
 sessions = Table('trekmark_sessions', metadata,
 
     Column('token_hash', String(64), primary_key=True),
@@ -100,11 +96,10 @@ sessions = Table('trekmark_sessions', metadata,
     Column('expires_at', Float, nullable=False, index=True))
 
 # SAVED-TRIP TABLE
-# Create a record with saved_trip_id, user_id, destination_key, title, and JSON snapshot
-# along with timestamps.
-# For each user and destination there can be only one record created by the user for that
-# destination. Each user can create a record for the same destination separately.
-# The foreign key on user is set to cascade on deletion.
+# Create a record using title, JSON snapshot, destination_key, user_id, and timestamps.
+# For each destination per user only one record can be created by that user for that
+# destination. However, a user can create a record for the same destination independently.
+# Set a foreign key linking to the user to cascade on deletion.
 favorites = Table('trekmark_favorites', metadata,
 
     Column('id', String(36), primary_key=True),
@@ -118,11 +113,10 @@ favorites = Table('trekmark_favorites', metadata,
     Column('updated_at', Float, nullable=False), UniqueConstraint('user_id', 'destination_key'))
 
 # IMAGE TABLE
-# Create a record with image_id, creation_date, and storage.
-# When storing in database, store the image as a JPEG in the data column. When storing in
-# s3, store the s3 object key.
-# There is no user foreign key on this table. This is intended for storage of images from
-# landmarks.
+# Create a record using storage, creation_date, and image_id.
+# For database storage, save the image as a JPEG in the data field. For S3 storage, save
+# the S3 object key.
+# No user is linked in this table. Intended to store images from landmarks.
 images = Table('trekmark_images', metadata,
 
     Column('id', String(36), primary_key=True), Column('data', LargeBinary),
@@ -133,16 +127,16 @@ images = Table('trekmark_images', metadata,
 
 # COOKIE AND SESSION LIFETIME
 # The session cookie should be named trekmark_session.
-# SESSION_SECONDS is thirty days. This is not related to admin bearer tokens.
+# SESSION_SECONDS is thirty days. This has nothing to do with admin bearer tokens.
 COOKIE = 'trekmark_session'
 
 SESSION_SECONDS = 30 * 86400
 
 # SHARED STORE AND LOCKS
-# _store holds a shared Store object in the current Python process.
-# _store_lock prevents multiple threads from trying to initialize the Store object at the
-# same time.
-# _attempts and _attempt_lock provide synchronized access to per-process rate limiting.
+# _store stores a Store object in the current Python process.
+# _store_lock prevents multiple threads from attempting to initialize a Store
+# object at the same time.
+# _attempts and _attempt_lock allow synchronized access to per-process rate limiting.
 _store = None
 
 _store_lock = threading.Lock()
@@ -156,10 +150,10 @@ _attempt_lock = threading.Lock()
 
 
 # INITIALIZE STORAGE
-# The Store object stores the existing database engine and calls metadata.create_all().
-# This will create any tables that are declared but not yet present in the database. This
-# is not a tool for migrating existing tables by changing columns or constraints on
-# existing tables.
+# Store object stores the current database engine and calls metadata.create_all().
+# This will create any tables that have been declared but have not yet been present in the
+# database. This is not intended to be used to migrate existing tables by altering
+# constraints or columns on existing tables.
 class Store:
 
     def __init__(self, engine):
@@ -173,13 +167,13 @@ class Store:
 
 
 # GET THE SHARED STORE
-# The get_store() function will lazily initialize a Store object using the database engine
-# from the database.py module.
-# After the lock is acquired, a second check is made to see if the initialized Store
-# object is already present to allow for multiple threads to reuse an already initialized
-# Store.
-# If the engine import or creation of tables fails in one of the handled ways, log the
-# failure and return a 503 HTTP error.
+# Using the database.py module, get_store() will lazily initialize a Store object using
+# the database engine.
+# Once the lock has been acquired, another check will determine whether the
+# already-initialized Store object exists to allow for multiple threads to reuse an
+# already initialized Store.
+# If one of the ways handled results in failure during either importing the engine or
+# creating the tables, this will log the failure and return a 503 HTTP error.
 def get_store():
 
     global _store
@@ -209,9 +203,9 @@ def get_store():
 
 
 # ALLOWED FRONTEND ORIGINS
-# Read FRONTEND_ORIGINS as a comma delimited list and strip any extra spaces or trailing
-# slashes.
-# Use localhost and 127.0.0.1 on port 5173 as default.
+# Read FRONTEND_ORIGINS as a comma-delimited list and remove any excess spaces or
+# trailing slashes.
+# Default is localhost and 127.0.0.1 on port 5173.
 def allowed_origins():
 
     return [origin.strip().rstrip('/') for origin in os.getenv(
@@ -223,14 +217,14 @@ def allowed_origins():
 
 
 # PROTECT WRITE REQUESTS
-# Require a custom header to force CORS preflight and check the origin of the request.
-# Require X-Trekmark-Request: 1 and, if an Origin header is present, require it to match
-# one of the allowed origins.
-# If the required custom header is present, an Origin header is not required.
-# If the required custom header is present, CORS preflight will only be triggered on
-# cross-origin requests. Same-origin requests will not trigger a preflight. The main
-# FastAPI application must configure CORS independently.
-# This is not a substitute for session authentication on protected routes.
+# Require a custom header to force CORS preflight and validate the origin.
+# Require X-Trekmark-Request: 1 and (if there is an Origin header) require that the
+# origin be one of the allowed origins.
+# If the custom header is present, there is no need for an Origin header.
+# If the custom header is present, only cross-origin requests will trigger a preflight.
+# Same-origin requests will not trigger a preflight. This must be handled by the main
+# FastAPI application when configuring CORS.
+# This is not a replacement for session authentication on protected routes.
 def protect_write(request: Request):
 
 
@@ -245,11 +239,11 @@ def protect_write(request: Request):
 
 
 # RATE LIMITING
-# Track the number of attempts by host and action within a five minute time window.
-# Default is ten attempts per window. Registration has a rate limit of five.
-# Return HTTP 429 when the number of attempts reaches the limit.
-# Only store 4096 entries and remove the least recently used entries.
-# This counter is per-process and will be reset on restart.
+# Count attempts based on action and host within a five minute window.
+# Default is 10 attempts within that window. Registering is limited to 5 attempts.
+# Return a 429 HTTP error code when the maximum number of attempts has been reached.
+# Only store 4096 items and remove the least recently used items.
+# This is per-process and will be reset on restart.
 def rate_limit(request, action, allowance=10):
 
     key = (request.client.host if request.client else 'unknown', action)
@@ -279,9 +273,9 @@ def rate_limit(request, action, allowance=10):
 
 
 # HASH PASSWORDS
-# Generate a random 16 byte salt and store it as hexadecimal text.
-# Generate the hash using PBKDF2-HMAC-SHA256 with 600000 iterations.
-# Store the algorithm, iterations, salt, and digest as a single string.
+# Create a random 16 byte salt and store it as hexadecimal text.
+# Use PBKDF2-HMAC-SHA256 with 600000 iterations to create the hash.
+# Store the digest, iterations, salt, and algorithm as a single string.
 def hash_password(password):
 
     salt = secrets.token_hex(16)
@@ -295,10 +289,10 @@ def hash_password(password):
 
 
 # VERIFY PASSWORDS
-# Parse the stored string and ensure the expected algorithm and iterations are present.
-# Generate a hash from the stored salt and password.
-# Compare the digests using hmac.compare_digest(). Return False if malformed values are
-# encountered and handled.
+# Extract the string to ensure that the correct algorithm and iterations are present.
+# Create a hash of the stored salt and password.
+# Utilize hmac.compare_digest() to compare digests. Return False if any malformed values
+# are encountered and handled.
 def verify_password(password, stored):
 
     try:
@@ -322,7 +316,7 @@ def verify_password(password, stored):
 
 
 # PUBLIC USER RESPONSE
-# Only return the id, email, and display_name. Do not return password hashes or sessions.
+# Only return display_name, email, and id. Do not return sessions or password hashes.
 def public_user(row):
 
     return {'id': row['id'], 'email': row['email'], 'display_name': row['display_name']}
@@ -332,13 +326,13 @@ def public_user(row):
 
 
 # CREATE A SESSION
-# Generate a random URL-safe token. Remove expired sessions. Create a new session with a
-# SHA256 hash of the new token, user_id, and thirty day expiry. Save this session within a
+# Create a random URL-safe token. Remove any expired sessions. Create a new session with
+# a SHA256 hash of the new token, thirty day expiry, and user_id. Save this session within a
 # transaction.
 # Set the token as an HttpOnly cookie with SameSite=Lax and path=/ .
-# Enable the Secure cookie flag if the request is made over HTTPS or if
-# SESSION_COOKIE_SECURE=true.
-# Set no-store on the response to prevent responses to account/session data from being
+# If the request is made over HTTPS or SESSION_COOKIE_SECURE=true, enable the Secure
+# cookie flag.
+# Set no-store on the response to ensure responses about account/session data are not
 # cached.
 def new_session(user_id, request, response, store):
 
@@ -365,12 +359,11 @@ def new_session(user_id, request, response, store):
 
 
 # RESOLVE THE CURRENT USER
-# Read the session cookie and return a 401 if the cookie is not present.
-# Hash the token and join the user and session tables to find a match for the unexpired
+# Retrieve the session cookie and return a 401 if the cookie does not exist.
+# Hash the token and link the user and session tables to find a match for the unexpired
 # session.
-# Return 401 if no matching session is found. If a matching session is found return the
-# public user data.
-# This service is used to resolve the user information required to scope saved trips.
+# Return a 401 if no match is found. If a match is found, return the public user data.
+# This is used to resolve the user data needed to scope saved trips.
 def current_user(request: Request):
 
     token = request.cookies.get(COOKIE)
@@ -398,9 +391,9 @@ def current_user(request: Request):
 
 
 # CREDENTIAL REQUEST MODELS
-# Credentials model checks the email and password string length.
-# During registration a display_name field of one to eighty characters is required.
-# Password must also be at least ten characters long during registration.
+# Credentials model validates email and password string length.
+# During registration, the display_name must be between 1 and 80 characters.
+# During registration, the password must also be at least 10 characters.
 class Credentials(BaseModel):
 
     email: str = Field(min_length=3, max_length=254)
@@ -420,11 +413,12 @@ class Registration(Credentials):
 
 
 # NORMALIZE EMAIL
-# Strip the email and apply casefold() before use in lookups and storage.
-# The intended regular expression just ensures that the email is in the expected format
-# for an email.
-# The regular expression checks for text around an @ sign and a dot in the domain.
-# This does not verify ownership of an email address.
+# Remove the email and apply casefold() before storing and looking up data.
+# The intended regular expression only ensures that the email is in the correct format
+# to be an email.
+# This regular expression ensures there is text around the @ symbol and a dot in the
+# domain.
+# This does not confirm that an email address belongs to the user.
 def normalized_email(value):
 
     value = value.strip().casefold()
@@ -440,13 +434,14 @@ def normalized_email(value):
 
 
 # REGISTER A TRAVELER
-# Protect write requests, limit registration by rate limiting, normalize the email and
-# strip the display name.
-# Reject a blank display name or a short password with HTTP 422.
-# Create a UUID and a password hash and insert the traveler into the database within a
+# Protect and rate-limit the request, normalize the email, and remove any whitespace from
+# the display name.
+# Reject a short password or blank display name with HTTP 422.
+# Generate a UUID and a password hash and insert the traveler into the database within a
 # transaction.
-# Return 409 for any handled integrity constraints such as a duplicate email address.
-# Create a session after account creation and return the public account information.
+# Return a 409 if an handled integrity constraint (like duplicate email addresses) is
+# violated.
+# After creating the account, create a session and return the public account information.
 @router.post('/api/auth/register', dependencies=[Depends(protect_write)])
 
 def register(body: Registration, request: Request, response: Response):
@@ -486,13 +481,13 @@ def register(body: Registration, request: Request, response: Response):
 
 
 # TRAVELER LOGIN
-# Protect and rate limit the request. Normalize the email and get the user.
-# Perform the same password matching as for a non-existing user.
-# If no user exists use a dummy PBKDF2 password hash format so a non-existing user does
-# also have to perform password derivation. This does not mean that the time to perform
-# this will be identical for a non-existing user and a matching user.
-# Return a generic 401 error if a password is invalid or a user is not found.
-# Upon success, create a session and return the public account information.
+# Protect and rate-limit the request, normalize the email, and retrieve the user.
+# Perform the same password validation as for a non-existing user.
+# If no user exists, use a dummy PBKDF2 password hash format so that even if there is no
+# user, they must still perform password derivation. This does not mean that performing
+# this will take the same amount of time for either a matching user or a non-existing user.
+# Return a generic 401 error if the user does not exist or the password is incorrect.
+# If successful, create a session and return the public account information.
 @router.post('/api/auth/login', dependencies=[Depends(protect_write)])
 
 def login(body: Credentials, request: Request, response: Response):
@@ -538,9 +533,9 @@ def me(response: Response, user=Depends(current_user)):
 
 
 # TRAVELER LOGOUT
-# Protect the request. If the request contains a token delete the session matching the
-# hash of the token. Then remove the cookie and return status ok.
-# This does not delete the account or saved trips.
+# Protect the request. If a token exists within the request, delete the session that
+# matches the hash of the token. Remove the token cookie and return a status of ok.
+# This does not delete saved trips or accounts.
 @router.post('/api/auth/logout', dependencies=[Depends(protect_write)])
 
 def logout(request: Request, response: Response):
@@ -564,8 +559,8 @@ def logout(request: Request, response: Response):
 
 
 # SAVED-TRIP REQUEST MODEL
-# FavoriteBody requires a destination and a title of one to 120 characters.
-# When saving a favorite the title must be non-empty after trimming.
+# FavoriteBody requires a title between 1 and 120 characters and a destination.
+# When saving a favorite, the title must not be empty after whitespace is removed.
 class FavoriteBody(BaseModel):
 
     destination: dict
@@ -577,12 +572,12 @@ class FavoriteBody(BaseModel):
 
 
 # VALIDATE A DESTINATION SNAPSHOT
-# Require a non-empty destination name.
-# Require lat and lng to be convertable to finite numbers within plus or minus 90 and 180
-# respectively. These validations do not modify the lat/lng values stored in the
+# Require that the destination name not be empty.
+# Require lng and lat to be able to be converted to finite numbers (within plus or minus 180 and
+# 90 respectively). These validations do not change the lat/lng values stored in the
 # destination object.
-# The destination must be serializable to JSON with all non-ASCII characters intact and
-# NaN values not allowed. Invalid payloads or JSON values over 250000 bytes are rejected.
+# The destination must be serializable as JSON with all non-ASCII characters left intact,
+# with no NaN values. Rejects invalid payloads or JSON values greater than 250000 bytes.
 def clean_snapshot(destination):
 
     if not isinstance(destination.get('name'), str) or not destination['name'].strip():
@@ -616,11 +611,10 @@ def clean_snapshot(destination):
         raise HTTPException(413, 'This trip is too large to save.')
 
     # DESTINATION IDENTITY
-    # Try landmarkId first, then id, then the tuple of name, latitude, and longitude.
-    # Convert this to text and create a SHA256 hash of this to be the destination key.
-    # Return the serialized destination snapshot and destination key. The destination key
-    # is not for every single change made to a saved trip but rather is a key for the
-    # destination.
+    # Try landmarkId first, then id, and finally a tuple of name, latitude, and longitude.
+    # Convert this to text and create a SHA256 hash of that to determine the destination key.
+    # Return the destination key and the serialized destination snapshot. The destination key
+    # is not for every change made to a saved trip, but rather to identify the destination.
     identity = str(destination.get('landmarkId') or destination.get('id') or (destination['name'], destination['lat'], destination['lng']))
 
     return payload, hashlib.sha256(identity.encode()).hexdigest()
@@ -630,8 +624,8 @@ def clean_snapshot(destination):
 
 
 # LIST PRIVATE SAVED TRIPS
-# GET /api/favorites requires current_user and only queries records for that user.
-# Sort the records by updated_at in descending order and decode the JSON snapshot.
+# GET /api/favorites requires current_user and only returns data for that user.
+# Sort by updated_at in descending order and decode the JSON snapshot.
 # Return the ID, title, destination, and timestamps with no-store on the response.
 @router.get('/api/favorites')
 
@@ -653,17 +647,17 @@ def list_favorites(response: Response, user=Depends(current_user)):
 
 # SAVE OR UPDATE A PRIVATE TRIP
 # POST /api/favorites requires current_user and write protection.
-# Validate the destination snapshot and create a destination key based on the snapshot.
-# Reject a blank title after trimming.
-# Because of the unique combination of user and destination the same record can be updated
-# on a repeat save.
-# Within a transaction query for a record with the same user and destination. If a record
-# is found update the title, snapshot, and updated_at while maintaining the existing ID.
-# If no record is found create a new record with a UUID and creation and updated_at
-# values.
-# Return a 409 if a conflict is found and there is an integrity constraint violation
-# caught as a conflicting insert.
-# Return the ID of the created or updated record after a successful transaction.
+# Validate the destination snapshot and create a destination key using the snapshot.
+# Reject a blank title after removing whitespace.
+# Due to the unique combination of user and destination, saving again can update the same
+# record.
+# Within a transaction, retrieve a record with the same user and destination. If the
+# record exists, update the snapshot, title, and updated_at while keeping the existing ID.
+# If no record exists, create a new record with a UUID, creation_date, and updated_at.
+# Return a 409 if a conflict is found and an integrity constraint violation is caught as
+# attempting to insert a duplicate.
+# Return the ID of the created or updated record after successfully completing a
+# transaction.
 @router.post('/api/favorites', dependencies=[Depends(protect_write)])
 
 def save_favorite(body: FavoriteBody, user=Depends(current_user)):
@@ -712,11 +706,11 @@ def save_favorite(body: FavoriteBody, user=Depends(current_user)):
 
 
 # DELETE A PRIVATE SAVED TRIP
-# DELETE /api/favorites/{favorite_id} requires write protection and current_user.
+# DELETE /api/favorites/{favorite_id} requires current_user and write protection.
 # Only delete if the record matches the provided favorite_id and its user_id matches the
 # current user.
-# Return 404 if no matching record owned by the current user was deleted.
-# This deletes a saved trip not a landmark or image.
+# Return a 404 if no matching record owned by the current user was deleted.
+# This deletes a saved trip, not an image or landmark.
 @router.delete('/api/favorites/{favorite_id}', dependencies=[Depends(protect_write)])
 
 def remove_favorite(favorite_id: str, user=Depends(current_user)):
@@ -736,12 +730,12 @@ def remove_favorite(favorite_id: str, user=Depends(current_user)):
 
 
 # PREPARE AN UPLOADED IMAGE
-# Validate the image as bytes. Remove any metadata and convert the image to a JPEG.
-# Reject empty files or files over ten MiB with HTTP 413.
-# Decode with Pillow and only accept JPEG, PNG or WebP images with at most 25000000
-# pixels. Load the pixels and rotate if required by the EXIF orientation. Convert the
-# pixels to RGB.
-# Create a thumbnail sized to fit within 2400 by 2400 pixels without enlarging.
+# Validate that the image is bytes, remove any metadata, and convert to JPEG.
+# Reject images that are blank or larger than ten MiB with HTTP 413.
+# Using Pillow, decode the image and only accept JPEG, PNG or WebP images with at most
+# 25000000 pixels. Read the pixels and rotate if needed based on the EXIF orientation. Convert
+# the pixels to RGB.
+# Create a thumbnail that fits within 2400 by 2400 pixels without resizing.
 # Save a new JPEG image at quality 88 without passing through any metadata.
 # Return HTTP 422 if there is a handled failure during decoding, format, or decompression.
 def prepare_image(content):
@@ -781,10 +775,10 @@ def prepare_image(content):
 
 
 # S3 CLIENT
-# Import boto3 and create an S3 client using an optional custom endpoint.
-# Use AWS_DEFAULT_REGION or auto, Signature Version 4, read and connection timeouts and
-# the configured limited retry policy. Boto3 will handle credentials separately.
-# If the required import fails return a 503 with a message regarding the dependency.
+# Import boto3 and use an optionally specified custom endpoint to create an S3 client.
+# Use AWS_DEFAULT_REGION or auto, Signature Version 4, connection and read timeouts, and
+# the limited retry policy configured. Boto3 will handle authentication separately.
+# Return a 503 with a message about the dependency if the required import fails.
 def s3_client():
 
     try:
@@ -808,12 +802,12 @@ def s3_client():
 
 
 # STORE AN IMAGE
-# Normalize the uploaded image prior to storage and assign a UUID to the image.
-# Read the IMAGE_STORAGE setting. If this is database store the image as JPEG in the
-# database. If this is s3 create a landmarks/{image_id}.jpg in S3.
-# S3_BUCKET must be set before an image is uploaded as an image with content type
+# Before storing the uploaded image, normalize it, and assign it a UUID.
+# Read the IMAGE_STORAGE setting. If this is database, store the image as JPEG in the
+# database. If this is s3, store a landmarks/{image_id}.jpg in S3.
+# Before uploading an image, S3_BUCKET must be set as images with content type
 # image/jpeg.
-# Log an object upload failure and return a 503 for any handled storage failures.
+# Log an error when an upload fails and return a 503 for any handled storage failures.
 def store_image(content):
 
     data = prepare_image(content)
@@ -855,13 +849,12 @@ def store_image(content):
         with get_store().engine.begin() as connection:
 
             # RECORD IMAGE STORAGE
-            # Insert a trekmark_images record with a JPEG image stored in the database or
-            # an object key in S3. Record mode and creation time for both.
-            # After an S3 image is uploaded if the database record creation fails, attempt
-            # to delete the uploaded object to prevent an uncommitted image from
-            # remaining. Log a failure during cleanup and re-raise the creation error.
-            # Return the image ID. The caller can use this to create a URL to the backend
-            # image.
+            # Add a trekmark_images record with either a JPEG stored in the database or an object
+            # key stored in S3. Also track the mode and creation time for both.
+            # If uploading an S3 image fails to create its database record, attempt to remove the
+            # uploaded object to ensure there is not an uncommitted image remaining. Log a failure
+            # during this cleanup step and then re-throw the creation error.
+            # Return the image ID. Users can use this to create a URL pointing to the backend image.
             connection.execute(insert(images).values(id=image_id, data=data if mode == 'database' else None,
 
                 object_key=key if mode == 's3' else None, storage=mode, created_at=time.time()))
@@ -887,11 +880,12 @@ def store_image(content):
 
 
 # DISCARD AN IMAGE
-# Query for the image in a transaction.
-# If the image is stored in S3 delete the object in S3 before deleting from the database.
-# Delete the database record for either mode. S3 deletion and database deletion are
-# separate operations. This function does not provide an atomic transaction across both
-# operations.
+# Within a transaction, query for the image.
+# If the image was stored in S3, delete the object in S3 before deleting it from the
+# database.
+# Either way, delete the database record. Deleting from S3 and deleting from the database
+# are two separate steps and this function does not provide an atomic transaction between
+# both.
 def discard_image(image_id):
 
     with get_store().engine.begin() as connection:
@@ -909,14 +903,16 @@ def discard_image(image_id):
 
 
 # SERVE A LANDMARK IMAGE
-# GET /media/{image_id}.jpg gets the image and returns 404 if not found.
-# Get the JPEG data from the database or get the object from the configured S3 bucket and
-# close the response after reading. Return a 503 on a handled S3 read failure.
-# Set content-type to image/jpeg and set cache to one day public cache. Set nosniff.
-# This endpoint is not dependent on current_user. Backend images can be publicly accessed
-# by image ID regardless of the private or public nature of the associated S3 bucket.
-# This endpoint serves images from landmarks. Private saved trips are scoped to users
-# through separate authenticated endpoints.
+# GET /media/{image_id}.jpg retrieves the image and returns 404 if the image is not found.
+# Retrieve the JPEG from the database or get the object from the configured S3 bucket and
+# close the response after reading. Return a 503 if there is a handled failure when reading
+# from S3.
+# Set content-type to image/jpeg and set cache to be public for one day. Set nosniff.
+# This endpoint does not require current_user. Regardless of whether the associated S3
+# bucket is public or private, backend images can be accessed through image ID for
+# any user.
+# This serves landmark images. Private saved trips are scoped to users via other
+# authenticated endpoints.
 @router.get('/media/{image_id}.jpg', name='landmark_media')
 
 def media(image_id: str):

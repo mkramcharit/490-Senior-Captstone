@@ -1,37 +1,176 @@
-/* Hotel search styles are scoped to this section of the existing Trip Canvas. */
+/*
+ * Hotel search is scoped to this part of Trip Canvas as-is.
+ */
+/*
+ * HOTEL AND RESTAURANT RESULTS SECTION
+ * Add padding, space around the results, a border with a faint transparent gradient.
+ * This is also applied to restaurant results.
+ */
 .hotel-results { margin: 32px 0; padding: 28px; border: 1px solid rgba(255,255,255,.12); border-radius: 22px; background: linear-gradient(135deg,rgba(255,255,255,.035),rgba(255,255,255,.01)); }
+/*
+ * Place the radius selector next to the heading, with 24px spacing
+ * Space-between aligns the selectors to the left and right of the heading
+ */
 .hotel-results__head { display:flex; justify-content:space-between; align-items:center; gap:24px; }
+/*
+ * Apply spaced blue text for the small uppercase label above the heading
+ */
 .hotel-results__eyebrow { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#91d4ff; }
+/*
+ * Define the results heading size, tighter letter spacing and shorter line height
+ */
 .hotel-results__head h3 { font-size:28px; line-height:1.2; letter-spacing:-.04em; margin:9px 0; }
+/*
+ * Use muted text for the explanation below the results heading
+ */
 .hotel-results__head p { font-size:13px; color:#aab8ca; line-height:1.6; margin:0; }
+/*
+ * Use a grid to place the radius label and selector together. Ensure the selector does not
+ * shrink to make space for the label in the flex heading
+ */
 .hotel-results__radius { display:grid; gap:7px; color:#b5c4d4; font-size:11px; flex-shrink:0; }
+/*
+ * Apply the same dark theme as the rest of the page. Inherit the font
+ */
 .hotel-results__radius select { color:#eff5fc; background:#162132; border:1px solid #ffffff20; border-radius:10px; padding:10px; font:inherit; }
+/*
+ * Place the name filter and result count in a shared toolbar
+ */
 .hotel-results__tools { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:22px 0; }
+/*
+ * Only apply muted text to span elements inside the toolbar
+ */
 .hotel-results__tools>span { font-size:11px; color:#8c9db2; }
+/*
+ * Place the search icon and text input in a rounded bordered element
+ * Most of the element’s height comes from the padding applied below the input
+ */
 .hotel-results__filter { display:flex; align-items:center; gap:8px; padding:0 12px; border:1px solid #ffffff1c; border-radius:12px; color:#97b0c7; }
+/*
+ * Do not add a border or background to the input - apply these to the container
+ * The desktop size is 220px. Setting min-width:0 allows the element to shrink in smaller
+ * containers
+ */
 .hotel-results__filter input { color:#eef5ff; background:none; border:0; font:inherit; font-size:12px; padding:12px 0; width:220px; min-width:0; }
+/*
+ * Create three equally-sized columns for the results
+ * Using minmax(0,1fr) ensures that the columns can shrink without forcing their minimum size due
+ * to long content
+ */
 .hotel-results__grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+/*
+ * RESULT CARD LAYOUT
+ * Use a vertical flex container to naturally stack links, text and notes
+ * Using min-width:0 ensures long content fits within columns
+ * Animate changes to transform and border color over 0.2 seconds
+ */
 .hotel-result-card { display:flex; flex-direction:column; padding:20px; min-width:0; border:1px solid #ffffff15; border-radius:16px; background:#07111b80; transition:border-color .2s,transform .2s; }
+/*
+ * On hover, make the card appear to lift by two pixels and make the border brighter
+ * Using transform changes how the card looks without affecting other elements in the layout
+ */
 .hotel-result-card:hover { border-color:#91d4ff55; transform:translateY(-2px); }
+/*
+ * Place the distance text and leading icon at opposite ends of the card heading
+ */
 .hotel-result-card__top { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:10px; color:#a5bdd2; }
+/*
+ * Center a 40px square with a light blue background and border. This should remain fixed in
+ * size.
+ */
 .hotel-result-card__icon { display:grid; place-items:center; height:40px; width:40px; background:#8bd7ff0e; border:1px solid #8bd7ff1c; border-radius:12px; color:#a4dfff; }
+/*
+ * Allow long hotel names to wrap anywhere rather than forcing the card to expand
+ */
 .hotel-result-card h4 { margin:16px 0 8px; font-size:16px; line-height:1.4; overflow-wrap:anywhere; }
+/*
+ * Apply muted body text with comfortable line spacing and bottom padding
+ */
 .hotel-result-card p { font-size:11px; line-height:1.7; color:#aab8c9; margin:0 0 14px; }
+/*
+ * In the flex card, apply an automatic top margin to push the availability note down
+ * The amount of spacing depends on the card size and other flex elements
+ */
 .hotel-result-card small { font-size:10px; color:#9cacbf; margin-top:auto; line-height:1.6; }
+/*
+ * Allow the website and map links to wrap onto a new line if needed
+ */
 .hotel-result-card__links { display:flex; flex-wrap:wrap; gap:15px; margin-top:17px; }
+/*
+ * Use inline-flex to keep the link label and icon together
+ */
 .hotel-result-card__links a { display:inline-flex; align-items:center; gap:4px; color:#a8dcff; font-size:11px; }
+/*
+ * LOADING ALTERNATIVES AND FEEDBACK
+ * Place any error or empty text in a dashed rounded box in the center
+ * Using a minimum height ensures there is some space even when the message is short
+ */
 .hotel-results__message { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:14px; padding:32px 18px; min-height:170px; border:1px dashed #ffffff1c; border-radius:16px; color:#a9bbce; }
+/*
+ * Color the direct-child message icons without targeting every nested SVG
+ */
 .hotel-results__message>svg { color:#95c8e4; }
+/*
+ * Limit message width for readability and remove paragraph padding
+ */
 .hotel-results__message p { margin:0; max-width:650px; font-size:13px; line-height:1.7; }
+/*
+ * Use smaller muted text for distance explanations and provider credits
+ */
 .hotel-results__attribution { color:#8596ac; font-size:10px; line-height:1.8; margin:20px 0 0; }
+/*
+ * Make provider links slightly brighter than the rest of the attribution text
+ */
 .hotel-results__attribution a { color:#a2b8cc; }
+/*
+ * LOADING PLACEHOLDERS
+ * Create a 200px placeholder with repeating shimmer. Using a background size that is twice the
+ * element width creates the effect of a moving highlight
+ * These styles do not affect whether or when loading occurs
+ */
 .hotel-results__skeleton { height:200px; border-radius:16px; background:linear-gradient(90deg,#ffffff03,#ffffff0b,#ffffff03); background-size:200%; animation:hotel-shimmer 1.5s infinite; }
+/*
+ * VISUALLY HIDDEN ACCESSIBLE TEXT
+ * Use a tiny absolutely positioned element clipped to remain accessible to assistive
+ * technologies. This is different from display:none which also removes the text from the
+ * accessibility tree
+ */
 .hotel-results__sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+/*
+ * KEYBOARD FOCUS
+ * Apply a visible blue border to buttons, selects, inputs and links when it is appropriate for
+ * the browser to mark the element as focusable (commonly when using the keyboard)
+ * Use an offset to separate the border from the element’s actual border
+ */
 .hotel-results :is(button,a,input,select):focus-visible { outline:2px solid #a4dfff; outline-offset:3px; }
-/* Actual hotel lists require vertical room beyond the original compact mockup. */
+/*
+ * When displaying the actual list of hotels, additional vertical space is needed compared to the
+ * initial compact version
+ */
+/*
+ * ALLOW THE TRIP CANVAS TO GROW
+ * Only apply these styles when the planner contains hotel-results markup
+ * Overriding clipping and height ensures that longer results can be visible
+ * Using important declarations ensures that they will take precedence over other, non-important
+ * styles. Note: This does not remove size constraints applied to parent elements
+ */
 #planner:has(.hotel-results) { height:auto!important; max-height:none!important; overflow:visible!important; }
+/*
+ * Move the skeleton gradient to its final position
+ * The animation declared above will continuously repeat this movement
+ */
 @keyframes hotel-shimmer { to { background-position:-200% 0; } }
+/*
+ * TABLET RESULTS GRID
+ * When the viewport is 900px or smaller, limit the results grid to two columns
+ */
 @media(max-width:900px) { .hotel-results__grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+/*
+ * PHONE RESULTS LAYOUT
+ * When the viewport is 560px or smaller, limit the results to one column with smaller heading
+ * and padding text. Toolbar controls should wrap. Increase the filter and its input to use the
+ * full available space. Keep the heading flex layout with items aligned to the top
+ */
 @media(max-width:560px) {
   .hotel-results { padding:18px; }
   .hotel-results__head { align-items:flex-start; gap:12px; }
@@ -41,64 +180,232 @@
   .hotel-results__filter { width:100%; }
   .hotel-results__filter input { width:100%; }
 }
+/*
+ * REDUCED MOTION
+ * When the system requests reduced motion, disable card transitions and skeleton animations. The
+ * hover transform will still be applied immediately since this rule only removes the transition,
+ * not the transform itself
+ */
 @media(prefers-reduced-motion:reduce) { .hotel-results__skeleton { animation:none; } .hotel-result-card { transition:none; } }
 
+/*
+ * Use two columns for the supplemental planning grid
+ * This rule sets the columns. To apply a grid, another rule must be used
+ */
 .hotels-future-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+/*
+ * Stack supplemental planning cards into one column when 640px or smaller
+ */
 @media(max-width:640px) { .hotels-future-grid { grid-template-columns:1fr; } }
 
-/* Restore the recognized-landmark layout on branches missing these styles. */
+/*
+ * If a branch does not have these styles, apply the recognized landmark layout
+ */
+/*
+ * RECOGNIZED LANDMARK HERO
+ * Create a hero with an image-based background and content aligned to the bottom
+ * Using position:relative to establish a reference point for the absolutely positioned elements.
+ * Isolation:isolate creates a local stacking context for the overlay and image (with a negative
+ * z-index)
+ */
 #planner .recognized-trip-hero { position:relative; isolation:isolate; display:flex; align-items:flex-end; min-height:340px; margin:26px 0; overflow:hidden; border-radius:24px; background:#152637; border:1px solid #ffffff1f; }
+/*
+ * Fill the hero with an image behind the text. Using object-fit:cover ensures the image
+ * maintains its aspect ratio while being resized to fill the available space
+ */
 #planner .recognized-trip-hero__image { position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover; }
+/*
+ * Add a dark gradient between the image and text to increase contrast
+ * Using empty content creates a pseudo-element with no visible text
+ */
 #planner .recognized-trip-hero::after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#07111bee,#07111b70 65%,#07111b20); }
+/*
+ * Add padding to the hero text and limit its width to ensure long descriptions can still be
+ * easily read
+ */
 #planner .recognized-trip-hero__copy { padding:32px; max-width:650px; }
+/*
+ * Add padding to the hero text and limit its width to ensure long descriptions can still be
+ * easily read
+ */
 #planner .recognized-trip-hero__copy>span,
 #planner .destination-profile__head>div>span,
 #planner .trip-section-heading>div>span,
 #planner .planning-next-head>div>span { color:#9ddaff; text-transform:uppercase; font-size:11px; letter-spacing:.12em; }
+/*
+ * Use clamp() to size the hero heading based on the viewport width between 28px and 46px
+ */
 #planner .recognized-trip-hero h3 { margin:12px 0; font-size:clamp(28px,3.4vw,46px); line-height:1.1; }
+/*
+ * Align an optional location icon and paragraph text with some spacing
+ */
 #planner .recognized-trip-hero p { display:flex; align-items:center; gap:8px; color:#d5e0ed; line-height:1.6; }
+/*
+ * Present recognition information in a rounded green badge
+ * These styles do not indicate whether recognition is calibrated
+ */
 #planner .recognized-trip-confidence { display:inline-flex; padding:8px 12px; border-radius:999px; color:#cbf4e4; background:#164b4080; border:1px solid #81d8b83b; font-size:12px; }
+/*
+ * DESTINATION DETAILS PANEL
+ * Place the recognized destination fields in a lightly shaded rounded panel
+ */
 #planner .destination-profile { padding:26px; border:1px solid #ffffff1c; background:#ffffff04; border-radius:20px; margin:24px 0; }
+/*
+ * On larger screens, align the panel heading and available actions next to each other
+ */
 #planner .destination-profile__head { display:flex; justify-content:space-between; align-items:center; gap:20px; margin-bottom:22px; }
+/*
+ * Apply the same spacing and fonts to the grouped profile and planning sections
+ */
 #planner .destination-profile h3,
 #planner .trip-section-heading h3,
 #planner .planning-next-head h3 { margin:8px 0 0; font-size:24px; line-height:1.3; }
+/*
+ * Allow the profile actions to wrap rather than forcing them into one long row
+ */
 #planner .destination-profile__actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+/*
+ * Style the explore control as an icon/text button in inline style and use a pointer cursor
+ * The appearance is provided by CSS while the action is provided by the React component
+ */
 #planner .profile-explore-button { display:inline-flex; gap:8px; align-items:center; padding:11px 14px; border:1px solid #9ddaff3b; border-radius:12px; background:#9ddaff0c; color:#d8efff; font:inherit; font-size:12px; cursor:pointer; }
+/*
+ * Dim the small label explaining the destination data source
+ */
 #planner .profile-source { font-size:11px; color:#9baec4; }
+/*
+ * Before applying the tablet override, display destination metadata across four equally-sized
+ * columns
+ */
 #planner .destination-profile__grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+/*
+ * Place a label and value in a darker tile stacked together. Allow the grid item to shrink
+ */
 #planner .profile-field { display:flex; flex-direction:column; gap:9px; padding:16px; border-radius:12px; background:#07111b60; min-width:0; }
+/*
+ * Style the direct-child metadata labels as small muted text
+ */
 #planner .profile-field>span { color:#9fb1c5; font-size:11px; }
+/*
+ * Allow long location values to wrap onto another line within their tile
+ */
 #planner .profile-field>strong { font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+/*
+ * On larger screens, align section titles and explanations to their bottom edges
+ */
 #planner .trip-section-heading,
 #planner .planning-next-head { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin:28px 0 18px; }
+/*
+ * Limit explanation text width and apply muted text to both grouped headings
+ */
 #planner .trip-section-heading>p,
 #planner .planning-next-head>p { max-width:420px; margin:0; color:#aab8c9; font-size:12px; line-height:1.7; }
+/*
+ * LANDMARK IMAGES AND NEARBY DESTINATIONS
+ * Apply three equally-sized columns to both nearby landmark cards and galleries
+ */
 #planner .landmark-gallery-grid,
 #planner .nearby-landmarks-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+/*
+ * Fill a rounded gallery tile with a centered cover background
+ * Even without an image, a solid background will be visible
+ */
 #planner .landmark-gallery-image { min-height:200px; border-radius:16px; background-size:cover; background-position:center; background-color:#152637; border:1px solid #ffffff1a; }
+/*
+ * Trim a nearby landmark card to its rounded edges and add a dark background
+ */
 #planner .nearby-landmark-card { border-radius:16px; overflow:hidden; border:1px solid #ffffff1a; background:#0a162280; }
+/*
+ * Create a 190px image area with its overlay label aligned to the bottom
+ * Cover backgrounds may resize the source image to fit the area
+ */
 #planner .nearby-landmark-card__image { height:190px; display:flex; align-items:flex-end; background-size:cover; background-position:center; padding:14px; }
+/*
+ * Add a readable dark badge over the nearby landmark image
+ */
 #planner .nearby-landmark-card__image>span { background:#07111bbf; border-radius:8px; padding:7px 10px; font-size:11px; }
+/*
+ * Stack nearby landmark text with spacing below the image
+ */
 #planner .nearby-landmark-card__copy { display:flex; flex-direction:column; gap:8px; padding:18px; }
+/*
+ * Style nearby landmark supporting location text
+ */
 #planner .nearby-landmark-card__copy>span { color:#9fb1c5; font-size:12px; line-height:1.6; }
+/*
+ * SUPPLEMENTARY TRIP PLANNING CARDS
+ * Create a local stacking context for an image-based card and trim its rounded edges
+ */
 #planner .trip-card--future { position:relative; isolation:isolate; min-height:210px; overflow:hidden; padding:0; border-radius:18px; }
+/*
+ * Apply a partially transparent background across the card behind its text
+ */
 #planner .future-card-image { position:absolute; inset:0; z-index:-1; background-size:cover; background-position:center; opacity:.5; }
+/*
+ * Stack the future-planning card title, description and labels vertically with left alignment
+ */
 #planner .future-card-copy { display:flex; flex-direction:column; align-items:flex-start; gap:10px; padding:24px; }
+/*
+ * Style the small uppercase label above a future-planning card title
+ */
 #planner .future-card-copy>span { color:#c1d2e5; font-size:10px; text-transform:uppercase; letter-spacing:.12em; }
+/*
+ * Emphasize the planning-card title while keeping a tight line height
+ */
 #planner .future-card-copy>strong { font-size:19px; line-height:1.35; }
+/*
+ * Use smaller muted text for planning-card explanations
+ */
 #planner .future-card-copy>small { color:#bdcbdc; font-size:12px; line-height:1.7; }
-/* Actual provider photos; missing media gets an explicit, intentional fallback. */
+/*
+ * Actual provider images. If no image is available, we provide an explicitly chosen placeholder
+ */
+/*
+ * RESULT CARD LAYOUT
+ * Use a vertical flex container to naturally stack text, links and notes
+ * Using min-width:0 allows long content to fit within columns
+ * Animate changes to border color and transform over 0.2 seconds
+ */
 .hotel-result-card { overflow:hidden; }
+/*
+ * Use negative margins to extend the image beyond the card padding
+ * The relative container is positioned to align the photo source link to the bottom right
+ */
 .hotel-result-card__photo { position:relative; height:165px; margin:-20px -20px 18px; background:#122235; }
+/*
+ * Fill the image area with an image and resize it to maintain its aspect ratio using object-
+ * fit:cover
+ */
 .hotel-result-card__photo>img { display:block; width:100%; height:100%; object-fit:cover; }
+/*
+ * Place the fallback icon and explanation centered over a decorative radial gradient
+ * This element is displayed based on the component
+ */
 .hotel-result-card__photo-fallback { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; background:radial-gradient(ellipse at 50% 10%,#234665,#101c2c 80%); color:#95bddb; }
+/*
+ * Use small text for the image-not-available message
+ */
 .hotel-result-card__photo-fallback>span { font-size:11px; }
+/*
+ * Overlay a dark translucent background over the source link in the bottom right corner of the
+ * image
+ */
 .hotel-result-card__photo>a { position:absolute; right:8px; bottom:8px; color:white; background:#07111bbf; padding:5px 8px; border-radius:6px; font-size:10px; }
+/*
+ * TABLET DESTINATION PROFILE
+ * Stack the profile and planning headings vertically and limit metadata to two columns
+ * This media block will supplement the earlier tablet results-grid rule
+ */
 @media(max-width:900px) {
   #planner .destination-profile__head, #planner .trip-section-heading, #planner .planning-next-head { align-items:flex-start; flex-direction:column; gap:14px; }
   #planner .destination-profile__grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+/*
+ * PHONE DESTINATION CONTENT
+ * Reduce the hero height and text padding, reduce the profile padding and stack the landmark
+ * galleries and nearby cards into one column. Increase the minimum height of the gallery tiles.
+ * The metadata grid will continue to use two columns like on tablet
+ */
 @media(max-width:640px) {
   #planner .recognized-trip-hero { min-height:290px; }
   #planner .recognized-trip-hero__copy { padding:24px; }
@@ -107,7 +414,21 @@
   #planner .landmark-gallery-image { min-height:230px; }
 }
 
-/* Keep the original photographer, source and license visible beside each photo. */
+/*
+ * Keep the photographer, source and license visible next to each image
+ */
+/*
+ * PHOTO AUTHOR AND LICENSE CREDITS
+ * Wrap the attribution content and any long URLs within the card width
+ * Using a negative top margin slightly positions the credits closer to the image above
+ */
 .hotel-photo-credit { display:flex; flex-wrap:wrap; gap:4px 8px; margin:-5px 0 16px; color:#9fb1c5; font-size:10px; line-height:1.6; overflow-wrap:anywhere; }
+/*
+ * Make photo attribution links bold and use a slightly brighter text color
+ */
 .hotel-photo-credit a { color:#b6dcf5; text-decoration:underline; }
+/*
+ * Make the final direct-child span into a full flex item - this can be helpful for displaying a
+ * provider/cropping note
+ */
 .hotel-photo-credit>span:last-child { flex-basis:100%; }
